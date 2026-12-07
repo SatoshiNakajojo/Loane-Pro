@@ -608,7 +608,9 @@ html:not(.riche) .btn.secondary{background:var(--surface-2)}
    défiler tout le formulaire pour valider la moindre séance. */
 .sheet > .btn:not(.secondary):not(.danger):not(.ghost):not(.gold){
   position:sticky;bottom:0;z-index:3;
-  box-shadow:0 -14px 18px -10px #101C15, 0 4px 16px rgba(240,145,48,.28);
+  /* Un voile sombre au-dessus pour détacher le bouton du formulaire ; le
+     halo orange qui l'entourait appartenait à l'ancienne maquette. */
+  box-shadow:0 -20px 22px -12px rgba(14,25,19,.96), 0 2px 8px rgba(0,0,0,.35);
 }
 
 /* Titre long (nom d'élève, « Heures effectuées ») : on réduit le corps
@@ -846,3 +848,67 @@ html:not(.riche) .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.28)}
 /* Boutons ronds de la barre du haut : surface discrète, pas d'anneau doré. */
 .btn-icon{background:rgba(255,255,255,.085);border:none;color:var(--ink)}
 .btn-icon:active{background:rgba(255,255,255,.17)}
+
+/* ===== Boutons et barre d'onglets =====
+   Deux restes voyants : un dégradé orange surmonté d'un halo coloré sous
+   chaque bouton principal, et un onglet actif signalé par une lueur portée.
+   Le dégradé et le halo datent des interfaces de 2015 ; la lueur bave sur
+   un écran OLED et ne dit pas franchement lequel des six onglets est ouvert. */
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:50px;padding:14px 18px;border-radius:14px;
+  background:var(--orange);color:#1D1004;
+  font-weight:600;font-size:.98rem;letter-spacing:.005em;
+  box-shadow:0 1px 2px rgba(0,0,0,.26);
+  transition:transform .12s cubic-bezier(.2,.8,.3,1),background .12s,opacity .12s;
+}
+.btn[hidden]{display:none}
+/* L'icône est espacée par le gap : la marge ferait double emploi. */
+.btn .ico,.btn-inline .ico{margin-right:0}
+.btn.secondary{background:var(--surface-2);color:var(--ink);box-shadow:none}
+.btn.danger{background:var(--danger-soft);color:var(--danger);box-shadow:none}
+.btn.gold{background:var(--green-bright);color:#05210F;box-shadow:0 1px 2px rgba(0,0,0,.26)}
+.btn.ghost{background:transparent;color:var(--ink-soft);box-shadow:none}
+/* Un appui qui s'enfonce se sent mieux qu'un décalage vers le bas. */
+.btn:active{transform:scale(.978);opacity:1;background:var(--orange-deep)}
+.btn.secondary:active{background:rgba(255,255,255,.15)}
+.btn.danger:active{background:rgba(228,121,95,.26)}
+.btn.gold:active{background:var(--green)}
+.btn.ghost:active{background:var(--surface)}
+.btn:disabled,.btn[disabled]{opacity:.42;pointer-events:none;box-shadow:none}
+.btn-inline{
+  display:inline-flex;align-items:center;gap:7px;min-height:38px;
+  padding:8px 16px;font-weight:600;transition:background .12s,transform .12s;
+}
+.btn-inline:active{transform:scale(.97);background:rgba(255,255,255,.15)}
+
+.tabbar{padding:7px 2px calc(5px + var(--safe-b))}
+.tab{position:relative;gap:5px;padding:5px 0 3px}
+.tab .tab-ico,.tab span{position:relative;z-index:1}
+.tab .tab-ico{width:22px;height:22px;transition:transform .2s cubic-bezier(.3,1.3,.6,1)}
+.tab span{font-size:.645rem;letter-spacing:.012em}
+/* La pastille dit lequel des six onglets est ouvert, sans halo ni ombre. */
+.tab::before{
+  content:'';position:absolute;top:2px;left:50%;width:46px;height:26px;
+  border-radius:999px;background:rgba(255,216,174,.14);
+  transform:translateX(-50%) scaleX(.55);opacity:0;
+  transition:opacity .16s ease,transform .22s cubic-bezier(.3,1.3,.6,1);
+}
+.tab.active::before{opacity:1;transform:translateX(-50%) scaleX(1)}
+.tab.active .tab-ico{transform:none;filter:none}
+.tab.active span{font-weight:700}
+.tab:active .tab-ico{transform:scale(.88)}
+
+/* Libellés de champ : sept intitulés dorés sur un même formulaire, c'est
+   l'or qui porte l'attention au lieu des valeurs saisies. On le garde pour
+   les intertitres et les titres de feuille, et les libellés passent au gris. */
+label.field span{color:var(--ink-dim);font-weight:600;font-size:.7rem;letter-spacing:.11em}
+
+/* Emplacement de photo : un disque vert plein avait l'air d'un avatar déjà
+   rempli. Un anneau discret dit qu'il reste à remplir. */
+div#photo-preview{
+  background:var(--surface);color:var(--ink-dim);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.13);
+}
+div#photo-preview .ico{width:26px;height:26px}
