@@ -1,5 +1,5 @@
 // ====== Loane Pro ======
-const APP_VERSION = '3.13.0';
+const APP_VERSION = '3.14.0';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
@@ -49,13 +49,50 @@ function openSheet(html) {
 function closeSheet() { $('#sheet').hidden = true; $('#sheet-backdrop').hidden = true; }
 $('#sheet-backdrop').addEventListener('click', closeSheet);
 
+
+// ====== Icônes ======
+// Les émojis servaient d'icônes dans toute l'interface : leur dessin, leur
+// couleur et leur taille varient d'un appareil à l'autre, et rien ne les
+// accorde entre eux. Un jeu unique de tracés, à la même graisse que ceux de
+// la barre d'onglets, hérite de la couleur du texte qui les porte.
+const TRACES = {
+  micro: '<path d="M12 14a3.2 3.2 0 0 0 3.2-3.2V6.2a3.2 3.2 0 1 0-6.4 0v4.6A3.2 3.2 0 0 0 12 14Z"/><path d="M6.5 11a5.5 5.5 0 0 0 11 0M12 17v4M9 21h6"/>',
+  clavier: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 6v7M11 6v7M15 6v7M19 6v7"/>',
+  scene: '<path d="M12 3 9.6 8.6 3.5 9.3l4.5 4-1.3 6 5.3-3 5.3 3-1.3-6 4.5-4-6.1-.7L12 3Z"/>',
+  epingle: '<path d="M12 21v-7"/><path d="M9 3h6l-1 5 3 3v3H7v-3l3-3-1-5Z"/>',
+  maison: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9.5Z"/><path d="M9.5 21v-6h5v6"/>',
+  etiquette: '<path d="M3 11.5V4.8A1.8 1.8 0 0 1 4.8 3h6.7a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8l-6.5 6.5a2 2 0 0 1-2.8 0L3.6 12.9a2 2 0 0 1-.6-1.4Z"/><circle cx="7.8" cy="7.8" r="1.3"/>',
+  billet: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 10v4M18 10v4"/>',
+  calendrier: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  nuage: '<path d="M7 18h10.2a3.8 3.8 0 0 0 .4-7.6A5.6 5.6 0 0 0 6.9 11 3.5 3.5 0 0 0 7 18Z"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.1 0-.9.8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.5-4-8.3-9-8.3Z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="11" cy="7.5" r="1.1"/><circle cx="15.5" cy="9" r="1.1"/>',
+  cadenas: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.4a4 4 0 0 1 8 0v3.1"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>',
+  loupe: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  baguette: '<path d="m4 20 11-11"/><path d="m14.5 5.5 4 4"/><path d="M17 3v3M20.5 4.5h-3M19 10v2.5M21 11.5h-2.5M6 4v2M7 5H5"/>',
+  entrant: '<path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14"/><path d="M12 4v10"/><path d="m8 10.5 4 4 4-4"/>',
+  recharger: '<path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4v5h-5"/>',
+  cible: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  coche: '<path d="m5 12.8 4.6 4.6L19 7"/>',
+  trombone: '<path d="M20 11.5 12.2 19a4.6 4.6 0 0 1-6.5-6.5l8-8a3 3 0 0 1 4.3 4.3l-7.9 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.4"/>',
+  portee: '<path d="M9 18V5l11-2v13"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/>',
+  chrono: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4.3l2.8 1.7M9.5 2.5h5"/>'
+};
+function ico(nom, cls) {
+  const d = TRACES[nom];
+  if (!d) return '';
+  return `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+}
+
 // ====== Types de séances ======
 const KINDS = {
-  cours: { label: 'Cours', icon: '🎤', student: true, paid: true, travail: true },
-  repetition: { label: 'Répétition', icon: '🎹', student: false, paid: false, travail: true },
-  concert: { label: 'Concert', icon: '🎭', student: false, paid: true, travail: true },
-  autre: { label: 'Autre (travail)', icon: '📌', student: false, paid: false, travail: true },
-  perso: { label: 'Perso (hors travail)', icon: '🏡', student: false, paid: false, travail: false }
+  cours: { label: 'Cours', ico: 'micro', student: true, paid: true, travail: true },
+  repetition: { label: 'Répétition', ico: 'clavier', student: false, paid: false, travail: true },
+  concert: { label: 'Concert', ico: 'scene', student: false, paid: true, travail: true },
+  autre: { label: 'Autre (travail)', ico: 'epingle', student: false, paid: false, travail: true },
+  perso: { label: 'Perso (hors travail)', ico: 'maison', student: false, paid: false, travail: false }
 };
 const estTravail = l => (KINDS[l.kind || 'cours'] || {}).travail !== false;
 
@@ -682,7 +719,7 @@ const Cloud = {
     }
     const question = fusion
       ? `Restaurer ${n} enregistrement(s) ?\n\nIls seront fusionnés avec ce qui est déjà sur l’appareil.`
-        + (aSupprimer ? `\n\n⚠️ ${aSupprimer} enregistrement(s) supprimé(s) depuis un autre appareil seront aussi retirés d’ici. C’est définitif.` : '')
+        + (aSupprimer ? `\n\n${aSupprimer} enregistrement(s) supprimé(s) depuis un autre appareil seront aussi retirés d’ici. C’est définitif.` : '')
       : `Revenir à cette version antérieure ?\n\n${n} enregistrement(s) seront remis en place, y compris ceux supprimés depuis. Rien ne sera effacé.`;
     if (!confirm(question)) return;
 
@@ -761,8 +798,7 @@ window.addEventListener('online', () => { if (Cloud.pending) { Cloud.essais = 0;
 function cloudBadge(etat) {
   const el = document.getElementById('cloud-state');
   if (!el) return;
-  const t = { 'en attente': '☁︎', 'envoi': '☁︎…', 'ok': '☁︎✓', 'erreur': '☁︎!', 'absent': '☁︎✕' }[etat] || '';
-  el.textContent = t;
+  el.innerHTML = ico('nuage') + (etat === 'envoi' ? '<i class="pt"></i>' : '');
   el.className = 'cloud-state ' + (etat === 'erreur' || etat === 'absent' ? 'err' : etat === 'ok' ? 'ok' : 'wait');
   el.hidden = false;
   el.title = etat === 'absent' ? 'Sauvegarde cloud non configurée' : (Cloud.derniereErreur || '');
@@ -1046,7 +1082,7 @@ function itemCard(it, estProchain) {
   return `<div class="swipe"><button class="swipe-del" data-del-lesson="${l.id}">Supprimer</button>
     <div class="card tappable row swipe-item${attente ? ' a-valider' : ''}${estProchain ? ' prochain' : ''}" data-lesson="${l.id}">
       <div class="lesson-time">${fmtTime(it.date)}</div>
-      <div class="grow"><div class="title">${k.icon} ${esc(it.label)}</div>
+      <div class="grow"><div class="title">${ico(k.ico, 'ico-kind')}${esc(it.label)}</div>
       <div class="sub">${esc(l.type || k.label)} · ${l.duration || 60} min${l.lieu === 'domicile' ? ' · à domicile' : ''} ${l.paid === false ? '· <span style="color:var(--gold)">offert</span>' : ''} ${l.gcalEventId ? '<span class="gcal-dot">● Google</span>' : ''}</div></div>
       ${attente
       ? `<button class="valider-vite" data-valider-vite="${l.id}" aria-label="Valider ce cours">✓</button>`
@@ -1078,7 +1114,7 @@ async function renderAgenda() {
         <button class="nav-btn" data-nav="1">›</button>
       </div>`;
   }
-  if (!isToday) html += `<button class="btn gold" id="btn-today" style="margin-top:0">📍 Aujourd\u2019hui</button>`;
+  if (!isToday) html += `<button class="btn gold" id="btn-today" style="margin-top:0">${ico('cible')}Aujourd\u2019hui</button>`;
 
   // La journée d'abord : c'est la question qu'on se pose en ouvrant l'app.
   if (agendaView === 'list') html += bandeauAujourdhui(items);
@@ -1092,12 +1128,12 @@ async function renderAgenda() {
     // L'app ne disait rien quand l'autorisation Google avait expiré : elle affichait
     // « Échec de la synchro » et l'agenda restait figé sans qu'on sache pourquoi.
     if (GC.aReconnecter) html += `<div class="card accent">
-        <div class="title">⚠️ Autorisation Google expirée</div>
+        <div class="title">Autorisation Google expirée</div>
         <div class="sub">Google a révoqué l’accès (cela arrive tous les 7 jours tant que l’application Google est en mode « Test »). Les événements affichés datent de la dernière synchro.</div>
         <button class="btn" id="btn-gc-relink">Reconnecter Google Agenda</button></div>`;
-    html += `<button class="btn secondary" id="btn-sync">🔄 Synchroniser Google Agenda</button>`;
+    html += `<button class="btn secondary" id="btn-sync">${ico('recharger')}Synchroniser Google Agenda</button>`;
     if (gPast.length) html += `<div class="card accent tappable" id="past-import" style="margin-top:12px">
-        <div class="title">📥 ${gPast.length} événement${gPast.length > 1 ? 's' : ''} passé${gPast.length > 1 ? 's' : ''} à rattacher</div>
+        <div class="title">${ico('entrant')}${gPast.length} événement${gPast.length > 1 ? 's' : ''} passé${gPast.length > 1 ? 's' : ''} à rattacher</div>
         <div class="sub">Toucher pour les affecter à un élève ou les compter en heures.</div></div>`;
   } else if (WORKER_URL) {
     html += `<div class="card"><div class="sub">Google Agenda non connecté.</div><button class="btn secondary" id="btn-gc-connect">Connecter Google Agenda</button></div>`;
@@ -1165,7 +1201,7 @@ function bandeauAujourdhui(items) {
 function viewList(items) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const up = items.filter(i => new Date(i.date) >= today);
-  if (!up.length) return `<div class="empty"><div class="big">🎶</div><div class="empty-title">Rien à l’horizon</div>Touche ＋ pour planifier un cours.</div>`;
+  if (!up.length) return `<div class="empty"><div class="big">${ico('portee')}</div><div class="empty-title">Rien à l’horizon</div>Touche + pour planifier un cours.</div>`;
   const prochain = items.find(i => i.lesson && new Date(i.date) >= Date.now());
   let html = '', cur = '';
   for (const it of up) {
@@ -1634,7 +1670,7 @@ async function sheetImportGcal(ev) {
     <div class="card"><div class="title">${esc(ev.summary || '(sans titre)')}</div>
       <div class="sub">${fmtDate(start)} · ${gcJournee(ev) ? 'journée entière' : fmtTime(start)} — ${fmtHours(dur)}</div></div>
     <label class="field"><span>Nature</span>
-      <select id="f-kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === kindGuess ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}</select></label>
+      <select id="f-kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === kindGuess ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
     <div id="student-box">
       <label class="field"><span>Élève</span>
         <select id="f-student">${students.map(s => `<option value="${s.id}" ${guess && guess.id === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
@@ -1702,7 +1738,7 @@ async function sheetLesson(id, presetStudent, presetKind, presetType, presetDate
   openSheet(`
     <h3>${l ? 'Modifier' : 'Nouvelle séance'}</h3>
     <label class="field"><span>Nature</span>
-      <select id="f-kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}</select></label>
+      <select id="f-kind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}" ${k === kind ? 'selected' : ''}>${v.label}</option>`).join('')}</select></label>
     <div id="student-box">
       <label class="field"><span>Élève</span>
         <select id="f-student">${students.map(s => `<option value="${s.id}" ${(l && l.studentId === s.id) || presetStudent === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
@@ -1847,7 +1883,7 @@ async function renderHours() {
         : premiere ? `depuis le ${fmtDateFull(premiere)}` : 'tout l\u2019historique';
     html += `<div class="card"><div class="sub" style="margin-bottom:6px">Répartition · ${esc(libPeriode)} · total ${fmtHours(mins(inRange))}</div>
       ${Object.keys(KINDS).filter(k => KINDS[k].travail !== false).map(k => `<div class="row" style="padding:3px 0">
-        <div class="grow"${byKind[k] ? '' : ' style="opacity:.5"'}>${KINDS[k].icon} ${KINDS[k].label}</div>
+        <div class="grow"${byKind[k] ? '' : ' style="opacity:.5"'}>${ico(KINDS[k].ico, 'ico-kind')}${KINDS[k].label}</div>
         <div class="title"${byKind[k] ? '' : ' style="opacity:.5"'}>${fmtHours(byKind[k] || 0)}</div></div>`).join('')}
       ${offertMin ? `<hr class="staff"><div class="row"><div class="grow">Dont séances offertes</div><div class="title" style="color:var(--gold)">${fmtHours(offertMin)}</div></div>` : ''}
       ${revenue ? `<div class="row" style="padding:3px 0"><div class="grow title">Cachets encaissés</div><div class="title" style="color:var(--orange)">${fmtMoney(revenue)}</div></div>` : ''}
@@ -1868,10 +1904,10 @@ async function renderHours() {
     && !creneauPris(occupesH, gcDebut(e))
     && new Date(gcDebut(e)) <= now && new Date(gcDebut(e)) >= bornes);
   if (orphelins.length) html += `<div class="card accent tappable" id="orphelins">
-      <div class="title">📥 ${orphelins.length} événement${orphelins.length > 1 ? 's' : ''} Google non rattaché${orphelins.length > 1 ? 's' : ''}</div>
+      <div class="title">${ico('entrant')}${orphelins.length} événement${orphelins.length > 1 ? 's' : ''} Google non rattaché${orphelins.length > 1 ? 's' : ''}</div>
       <div class="sub">Ces heures ne sont pas comptées. Toucher pour les rattacher (cours, répétition, concert…).</div></div>`;
 
-  html += `<button class="btn secondary" id="add-act">＋ Ajouter une répétition / un concert</button>`;
+  html += `<button class="btn secondary" id="add-act">${ico('plus')}Ajouter une répétition / un concert</button>`;
   html += `<div class="search" style="margin-top:14px">
       <input id="h-search" type="search" placeholder="Rechercher un élève, un concert…" value="${esc(hoursQuery)}" autocomplete="off">
     </div>`;
@@ -1882,7 +1918,7 @@ async function renderHours() {
     (KINDS[l.kind || 'cours'] || {}).label, l.note].filter(Boolean).join(' ').toLowerCase();
   const vus = mots.length ? inRange.filter(l => mots.every(m => cle(l).includes(m))) : inRange;
 
-  if (!vus.length) html += `<div class="empty"><div class="big">${mots.length ? '🔎' : '⏱️'}</div>
+  if (!vus.length) html += `<div class="empty"><div class="big">${ico(mots.length ? 'loupe' : 'chrono')}</div>
       <div class="empty-title">${mots.length ? 'Aucun résultat' : 'Aucune séance'}</div>
       ${mots.length ? 'Essaie un autre mot.' : 'Rien sur la période choisie.'}</div>`;
   else {
@@ -1898,7 +1934,7 @@ async function renderHours() {
       html += `<div class="swipe"><button class="swipe-del" data-del-lesson="${l.id}">Supprimer</button>
         <div class="card tappable row swipe-item" data-lesson="${l.id}">
         <div class="lesson-time">${fmtTime(l.date)}</div>
-        <div class="grow"><div class="title">${k.icon} ${esc(s ? s.name : (l.title || k.label))}</div>
+        <div class="grow"><div class="title">${ico(k.ico, 'ico-kind')}${esc(s ? s.name : (l.title || k.label))}</div>
         <div class="sub">${fmtHours(l.duration || 60)}${l.fee ? ' · ' + fmtMoney(l.fee) : ''}${l.paid === false ? ' · offert' : ''}</div></div>
         <div class="chev">›</div></div></div>`;
     }
@@ -1925,7 +1961,7 @@ async function renderStudents() {
   currentStudent = null;
   const students = (await DB.all('students')).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
   if (!students.length) {
-    view.innerHTML = `<div class="empty"><div class="big">🎤</div><div class="empty-title">Aucun élève</div>Touche ＋ pour créer un profil.</div>`;
+    view.innerHTML = `<div class="empty"><div class="big">${ico('micro')}</div><div class="empty-title">Aucun élève</div>Touche + pour créer un profil.</div>`;
     return;
   }
 
@@ -2031,11 +2067,11 @@ async function renderStudentDetail(id) {
     </div>
 
     <h2 class="section">Notes de cours</h2>
-    <button class="btn secondary" id="add-note" style="margin-top:0">＋ Ajouter une note</button>
+    <button class="btn secondary" id="add-note" style="margin-top:0">${ico('plus')}Ajouter une note</button>
     ${notes.map(n => `<div class="card note" data-note="${n.id}"><div class="sub">${fmtDateFull(n.date)}</div><p>${esc(n.text)}</p></div>`).join('') || '<div class="sub" style="padding:6px">Aucune note.</div>'}
 
     <h2 class="section">Paiements</h2>
-    <button class="btn secondary" id="add-pay" style="margin-top:0">＋ Enregistrer un paiement</button>
+    <button class="btn secondary" id="add-pay" style="margin-top:0">${ico('plus')}Enregistrer un paiement</button>
     ${payments.map(p => `<div class="card tappable row" data-pay="${p.id}"><div class="grow"><div class="title">${fmtMoney(p.amount)} — ${fmtHours(paiementMinutes(p))}</div>
       <div class="sub">${esc(p.label || '')} · ${fmtDateFull(p.date)}${p.method ? ' · ' + esc(p.method) : ''}</div></div>
       ${p.collectedBy ? `<span class="badge ghost">${esc(p.collectedBy)}</span>` : ''}<div class="chev">›</div></div>`).join('')}
@@ -2055,7 +2091,7 @@ async function renderStudentDetail(id) {
         </div></div>`).join('')}` : ''}
 
     <h2 class="section">Prochains cours</h2>
-    <button class="btn secondary" id="add-lesson" style="margin-top:0">＋ Planifier un cours</button>
+    <button class="btn secondary" id="add-lesson" style="margin-top:0">${ico('plus')}Planifier un cours</button>
     ${next.map(l => `<div class="card tappable row" data-lesson="${l.id}"><div class="lesson-time">${fmtDate(l.date)}<br><span class="sub">${fmtTime(l.date)}</span></div><div class="grow sub">${esc(l.type || '')}</div><div class="chev">›</div></div>`).join('') || '<div class="sub" style="padding:6px">Aucun cours planifié.</div>'}
 
     <h2 class="section">Cours individuels effectués (${past.length})</h2>
@@ -2070,7 +2106,7 @@ async function renderStudentDetail(id) {
     <h2 class="section">Cours collectifs (${collectifs.length})</h2>
     <div class="sub" style="margin-bottom:10px">Les cours collectifs ont toujours lieu à l\u2019école et ne décomptent rien du forfait individuel.
       ${collMin ? '<b>' + fmtHours(collMin) + '</b> suivies à ce jour.' : ''}</div>
-    <button class="btn secondary" id="add-coll" style="margin-top:0">＋ Ajouter un cours collectif</button>
+    <button class="btn secondary" id="add-coll" style="margin-top:0">${ico('plus')}Ajouter un cours collectif</button>
     ${collNext.map(l => `<div class="card tappable row" data-lesson="${l.id}">
         <div class="lesson-time">${fmtDate(l.date)}<br><span class="sub">${fmtTime(l.date)}</span></div>
         <div class="grow"><div class="title">À venir</div><div class="sub">${esc(l.type || '')} · ${fmtHours(l.duration || 60)}</div></div>
@@ -2154,7 +2190,7 @@ async function sheetStudent(id) {
   openSheet(`
     <h3>${id ? 'Modifier le profil' : 'Nouvel élève'}</h3>
     <div style="text-align:center;margin-bottom:12px">
-      ${s.photo ? `<img class="avatar big" id="photo-preview" src="${s.photo}" style="margin:0 auto">` : `<div class="avatar big" id="photo-preview" style="margin:0 auto">📷</div>`}
+      ${s.photo ? `<img class="avatar big" id="photo-preview" src="${s.photo}" style="margin:0 auto">` : `<div class="avatar big" id="photo-preview" style="margin:0 auto">${ico('plus')}</div>`}
       <input type="file" id="f-photo" accept="image/*" hidden>
       <button class="btn-inline" id="pick-photo" style="margin-top:8px">${s.photo ? 'Changer la photo' : 'Ajouter une photo'}</button>
     </div>
@@ -2298,8 +2334,8 @@ async function renderBilling() {
   const { collectors } = await getConfig();
 
   if (!invoices.length) {
-    view.innerHTML = `<div class="empty"><div class="big">🧾</div>
-      <div class="empty-title">Aucune facture ni devis</div>Touche ＋ pour en créer.</div>`;
+    view.innerHTML = `<div class="empty"><div class="big">${ico('etiquette')}</div>
+      <div class="empty-title">Aucune facture ni devis</div>Touche + pour en créer.</div>`;
     return;
   }
 
@@ -2462,17 +2498,17 @@ async function printInvoice(inv, student) {
 // ====== RÉPERTOIRE ======
 async function renderLibrary() {
   const pieces = (await DB.all('library')).sort((a, b) => a.title.localeCompare(b.title, 'fr'));
-  let html = `<input id="lib-search" placeholder="🔍 Rechercher un morceau, un artiste, un tag…" style="margin-bottom:12px">`;
-  if (!pieces.length) html += `<div class="empty"><div class="big">🎼</div><div class="empty-title">Répertoire vide</div>Touche ＋ pour ajouter un morceau.</div>`;
+  let html = `<input id="lib-search" placeholder="Rechercher un morceau, un artiste, un tag…" style="margin-bottom:12px">`;
+  if (!pieces.length) html += `<div class="empty"><div class="big">${ico('portee')}</div><div class="empty-title">Répertoire vide</div>Touche + pour ajouter un morceau.</div>`;
   html += `<div id="lib-list"></div>`;
   view.innerHTML = html;
   const list = $('#lib-list');
   const draw = q => {
     const f = q ? pieces.filter(p => (p.title + ' ' + (p.artist || '') + ' ' + (p.tags || '')).toLowerCase().includes(q.toLowerCase())) : pieces;
     list.innerHTML = f.map(p => `<div class="card tappable row" data-piece="${p.id}">
-      <div class="avatar">🎵</div>
+      <div class="avatar">${ico('portee')}</div>
       <div class="grow"><div class="title">${esc(p.title)}</div>
-      <div class="sub">${esc(p.artist || '')} ${(p.files || []).length ? '· 📎 ' + p.files.length : ''}</div>
+      <div class="sub">${esc(p.artist || '')} ${(p.files || []).length ? '· ' + p.files.length + ' fichier' + (p.files.length > 1 ? 's' : '') : ''}</div>
       <div>${(p.tags || '').split(',').filter(t => t.trim()).map(t => `<span class="tag">${esc(t.trim())}</span>`).join('')}</div></div>
       <div class="chev">›</div></div>`).join('');
     list.querySelectorAll('[data-piece]').forEach(el => el.onclick = () => renderPiece(el.dataset.piece));
@@ -2489,7 +2525,7 @@ async function renderPiece(id) {
       <div class="sub">${esc(p.artist || '')}</div>
       <div style="margin-top:4px">${(p.tags || '').split(',').filter(t => t.trim()).map(t => `<span class="tag">${esc(t.trim())}</span>`).join('')}</div>
       <button class="btn secondary" id="edit-piece">Modifier</button></div>
-    ${(p.files || []).length ? `<h2 class="section">Partitions & fichiers</h2><div class="card">${p.files.map((f, i) => `<a class="filelink" href="#" data-file="${i}">📎 ${esc(f.name)}</a>`).join('')}</div>` : ''}
+    ${(p.files || []).length ? `<h2 class="section">Partitions & fichiers</h2><div class="card">${p.files.map((f, i) => `<a class="filelink" href="#" data-file="${i}">${ico('trombone')}${esc(f.name)}</a>`).join('')}</div>` : ''}
     ${p.lyrics ? `<h2 class="section">Paroles / contenu</h2><div class="card"><p style="white-space:pre-wrap">${esc(p.lyrics)}</p></div>` : ''}`;
   $('#back').onclick = renderLibrary;
   $('#edit-piece').onclick = () => sheetPiece(id);
@@ -2514,7 +2550,7 @@ async function sheetPiece(id) {
   `);
   const files = [...(p.files || [])];
   const redraw = () => {
-    $('#file-list').innerHTML = files.map((f, i) => `<div class="row" style="padding:4px 0"><div class="grow sub">📎 ${esc(f.name)}</div><button class="btn-inline" data-rm="${i}">Retirer</button></div>`).join('');
+    $('#file-list').innerHTML = files.map((f, i) => `<div class="row" style="padding:4px 0"><div class="grow sub">${ico('trombone')}${esc(f.name)}</div><button class="btn-inline" data-rm="${i}">Retirer</button></div>`).join('');
     $('#file-list').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { files.splice(+b.dataset.rm, 1); redraw(); });
   };
   redraw();
@@ -2558,16 +2594,16 @@ async function renderSettings() {
   if (settingsPage === 'apropos') return settingsApropos();
 
   const cats = [
-    ['profil', '🏷️', 'Profil & facturation', 'Coordonnées, monnaie, mentions'],
-    ['tarifs', '💶', 'Cours, forfaits & encaissement', 'Types de cours, tarifs, qui encaisse'],
-    ['google', '📅', 'Google Agenda', GC.aReconnecter ? '⚠️ Autorisation expirée — reconnecter' : GC.connected ? 'Connecté' : 'Non connecté'],
-    ['data', '☁️', 'Données & sauvegarde', Cloud.lastBackup ? 'Dernière sauvegarde : ' + new Date(Cloud.lastBackup).toLocaleString('fr-FR') : 'Sauvegarde cloud à configurer'],
-    ['apparence', '🎨', 'Apparence', localStorage.getItem('effets') === '1' ? 'Effets complets' : 'Mode léger (batterie)'],
-    ['securite', '🔒', 'Sécurité', Lock.enabled ? 'Code actif' : 'Aucun code'],
-    ['apropos', 'ℹ️', 'À propos', 'Version ' + APP_VERSION]
+    ['profil', 'etiquette', 'Profil & facturation', 'Coordonnées, monnaie, mentions'],
+    ['tarifs', 'billet', 'Cours, forfaits & encaissement', 'Types de cours, tarifs, qui encaisse'],
+    ['google', 'calendrier', 'Google Agenda', GC.aReconnecter ? 'Autorisation expirée — reconnecter' : GC.connected ? 'Connecté' : 'Non connecté'],
+    ['data', 'nuage', 'Données & sauvegarde', Cloud.lastBackup ? 'Dernière sauvegarde : ' + new Date(Cloud.lastBackup).toLocaleString('fr-FR') : 'Sauvegarde cloud à configurer'],
+    ['apparence', 'palette', 'Apparence', localStorage.getItem('effets') === '1' ? 'Effets complets' : 'Mode léger (batterie)'],
+    ['securite', 'cadenas', 'Sécurité', Lock.enabled ? 'Code actif' : 'Aucun code'],
+    ['apropos', 'info', 'À propos', 'Version ' + APP_VERSION]
   ];
-  view.innerHTML = cats.map(([k, ico, t, sub]) => `<button class="cat" data-cat="${k}">
-      <span class="cat-ico">${ico}</span>
+  view.innerHTML = cats.map(([k, nom, t, sub]) => `<button class="cat" data-cat="${k}">
+      <span class="cat-ico">${ico(nom)}</span>
       <span class="grow"><span class="title">${t}</span><div class="sub">${esc(sub)}</div></span>
       <span class="chev">›</span></button>`).join('');
   view.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { settingsPage = b.dataset.cat; renderSettings(); });
@@ -2648,16 +2684,16 @@ async function settingsGoogle() {
           <span class="track"></span>
           <span class="lbl">N\u2019afficher que les cours<small>Décoche pour voir aussi tes rendez-vous personnels dans l\u2019agenda.</small></span></label>
         <button class="btn secondary" id="gc-resync">Resynchroniser maintenant</button>
-        ${GC.aReconnecter ? '' : `<button class="btn secondary" id="gc-reconnect">🔁 Reconnecter le compte Google</button>
+        ${GC.aReconnecter ? '' : `<button class="btn secondary" id="gc-reconnect">${ico('recharger')}Reconnecter le compte Google</button>
           <div class="sub" style="margin-top:-4px">À faire après avoir publié l\u2019application dans la console Google : le jeton actuel garde sinon la limite de 7 jours du mode « Test ».</div>`}
-        <button class="btn ghost" id="gc-diag">🔍 Diagnostic de la synchro</button>
+        <button class="btn ghost" id="gc-diag">${ico('loupe')}Diagnostic de la synchro</button>
         <div id="gc-diag-res"></div>
         ${ignores.size ? `<div class="sub" style="margin-top:10px">${ignores.size} événement(s) ignoré(s).</div>
           <button class="btn ghost" id="gc-unignore">Réafficher les événements ignorés</button>` : ''}
         <button class="btn danger" id="gc-off">Déconnecter</button>`
       : WORKER_URL ? `<div class="sub">Connecte le compte Google pour récupérer les événements.</div>
         <button class="btn" id="gc-on">Connecter Google Agenda</button>
-        <button class="btn ghost" id="gc-diag">🔍 Diagnostic de la synchro</button>
+        <button class="btn ghost" id="gc-diag">${ico('loupe')}Diagnostic de la synchro</button>
         <div id="gc-diag-res"></div>`
         : `<div class="sub">Renseigne WORKER_URL dans js/config.js.</div>`}
     </div>`;
@@ -2705,10 +2741,10 @@ async function settingsGoogle() {
     const etapes = await GC.diagnostic();
     $('#gc-diag-res').innerHTML = `<div class="card" style="margin-top:10px">`
       + etapes.map(e => `<div style="margin-bottom:8px">
-          <div class="title">${e.ok ? '✅' : '❌'} ${esc(e.nom)}</div>
+          <div class="title"><span class="etat ${e.ok ? 'oui' : 'non'}">${ico(e.ok ? 'coche' : 'plus')}</span>${esc(e.nom)}</div>
           ${e.detail ? `<div class="sub">${esc(e.detail)}</div>` : ''}</div>`).join('')
-      + `<div class="sub" style="margin-top:10px">La première ligne ❌ est la cause : c\u2019est celle-là qu\u2019il faut corriger.</div></div>`;
-    diag.disabled = false; diag.textContent = '🔍 Diagnostic de la synchro';
+      + `<div class="sub" style="margin-top:10px">La première ligne en rouge est la cause : c\u2019est celle-là qu\u2019il faut corriger.</div></div>`;
+    diag.disabled = false; diag.innerHTML = ico('loupe') + 'Diagnostic de la synchro';
   };
 
   const resync = $('#gc-resync');
@@ -2793,9 +2829,9 @@ async function settingsData() {
           <input id="cl-pass" type="password" value="${esc(Cloud.pass)}"></label>
         <div class="row"><div class="grow sub">${Cloud.lastBackup ? 'Dernière sauvegarde : ' + new Date(Cloud.lastBackup).toLocaleString('fr-FR') : 'Jamais sauvegardé'}</div>
           ${Cloud.pending ? '<span class="badge warn">en attente</span>' : Cloud.lastBackup ? '<span class="badge ok">à jour</span>' : ''}</div>
-        ${Cloud.derniereErreur ? `<div class="sub" style="color:var(--danger);margin-top:6px">⚠️ ${esc(Cloud.derniereErreur)}</div>` : ''}
-        ${!Cloud.pass ? `<div class="sub" style="margin-top:6px">⚠️ Aucune phrase secrète : <b>rien n\u2019est sauvegardé dans le cloud</b>.</div>` : ''}
-        ${Cloud.pass && Cloud.lastBackup && Date.now() - Cloud.lastBackup > 7 * 864e5 ? `<div class="sub" style="margin-top:6px">⚠️ Plus de 7 jours sans sauvegarde réussie.</div>` : ''}
+        ${Cloud.derniereErreur ? `<div class="sub" style="color:var(--danger);margin-top:6px">${esc(Cloud.derniereErreur)}</div>` : ''}
+        ${!Cloud.pass ? `<div class="sub" style="margin-top:6px">Aucune phrase secrète : <b>rien n\u2019est sauvegardé dans le cloud</b>.</div>` : ''}
+        ${Cloud.pass && Cloud.lastBackup && Date.now() - Cloud.lastBackup > 7 * 864e5 ? `<div class="sub" style="margin-top:6px">Plus de 7 jours sans sauvegarde réussie.</div>` : ''}
         <button class="btn" id="cl-save">Sauvegarder maintenant</button>
         <button class="btn secondary" id="cl-restore">Restaurer depuis le cloud</button>`
       : `<div class="sub">Nécessite le Worker Cloudflare (WORKER_URL dans js/config.js).</div>`}
@@ -2809,7 +2845,7 @@ async function settingsData() {
       </table>
     </div>
     <div id="worker-etat"></div>
-    <button class="btn secondary" id="cl-check">🔍 Comparer avec le cloud</button>
+    <button class="btn secondary" id="cl-check">${ico('loupe')}Comparer avec le cloud</button>
     <button class="btn ghost" id="cl-test">Tester l\u2019accès au cloud</button>
     ${cloudSnapshot ? '<div class="sub" style="text-align:center;margin-top:6px">Comparaison faite à l\u2019instant.</div>' : ''}
 
@@ -2819,7 +2855,7 @@ async function settingsData() {
     <h2 class="section">Entretien</h2>
     <div class="card">
       <div class="sub">Un cours enregistré deux fois fausse les heures effectuées et le décompte des forfaits. Deux séances du même élève sur le même créneau sont forcément la même.</div>
-      <button class="btn secondary" id="dbl-check">🧹 Chercher les doublons</button>
+      <button class="btn secondary" id="dbl-check">${ico('baguette')}Chercher les doublons</button>
       <div id="dbl-res"></div>
     </div>
 
@@ -2903,12 +2939,12 @@ async function settingsData() {
     const enTrop = lots.reduce((n, l) => n + l.length - 1, 0);
     const boite = $('#dbl-res');
     if (!enTrop) {
-      boite.innerHTML = '<div class="sub" style="margin-top:10px">✅ Aucun doublon.</div>';
-      dbl.disabled = false; dbl.textContent = '🧹 Chercher les doublons';
+      boite.innerHTML = '<div class="sub" style="margin-top:10px">Aucun doublon.</div>';
+      dbl.disabled = false; dbl.innerHTML = ico('baguette') + 'Chercher les doublons';
       return;
     }
     const eleves = Object.fromEntries((await DB.all('students')).map(e => [e.id, e.name]));
-    boite.innerHTML = `<div class="sub" style="margin-top:10px;color:var(--danger)">⚠️ ${enTrop} séance(s) en double sur ${lots.length} créneau(x).</div>`
+    boite.innerHTML = `<div class="sub" style="margin-top:10px;color:var(--danger)">${enTrop} séance(s) en double sur ${lots.length} créneau(x).</div>`
       + lots.slice(0, 5).map(l => `<div class="sub">· ${esc(eleves[l[0].studentId] || l[0].title || 'séance')} — ${fmtDateFull(l[0].date)} ${fmtTime(l[0].date)} (${l.length}×)</div>`).join('')
       + (lots.length > 5 ? `<div class="sub">· … et ${lots.length - 5} autre(s)</div>` : '')
       + `<button class="btn danger" id="dbl-go">Fusionner les ${enTrop} doublon(s)</button>`;
@@ -2918,7 +2954,7 @@ async function settingsData() {
       toast(n + ' doublon(s) fusionné(s) ✓');
       renderSettings();
     };
-    dbl.disabled = false; dbl.textContent = '🧹 Chercher les doublons';
+    dbl.disabled = false; dbl.innerHTML = ico('baguette') + 'Chercher les doublons';
   };
   $('#bk-export').onclick = async () => {
     const blob = new Blob([JSON.stringify(await DB.exportAll())], { type: 'application/json' });
@@ -2946,7 +2982,7 @@ async function etatWorker() {
   const box = $('#worker-etat'); if (!box || !WORKER_URL) return;
   const w = await Cloud.sonderWorker();
   if (w.ajour) { box.innerHTML = ''; return; }
-  box.innerHTML = `<div class="card"><div class="title">${w.joignable ? '⚠️ Worker en ancienne version' : '⛔ Worker injoignable'}</div>
+  box.innerHTML = `<div class="card"><div class="title">${w.joignable ? 'Worker en ancienne version' : 'Worker injoignable'}</div>
       <div class="sub">${w.joignable
         ? 'Les sauvegardes fonctionnent. Pour retrouver le forçage d\u2019envoi et l\u2019historique daté, recolle <b>worker/worker.js</b> dans Cloudflare → <b>Deploy</b>.'
         : esc(w.raison || '') + ' — vérifie WORKER_URL dans js/config.js et ALLOWED_ORIGIN côté worker.'}</div></div>`;
@@ -3129,7 +3165,7 @@ async function drawForfaits() {
   box.innerHTML = forfaits.map((f, i) => `<div class="editrow">
       <div class="grow"><div class="title">${esc(f.label)}</div>
         <div class="sub">${forfaitHeures(f)} h · ${fmtMoney(f.price)}${f.validity ? ' · valable ' + f.validity + ' mois ' + (f.from === 'purchase' ? 'dès l\u2019achat' : f.from === 'unpaid' ? 'dès le 1er cours impayé' : 'dès le 1er cours') : ''}</div></div>
-      <button class="icon-btn edit" data-edit-f="${i}" title="Modifier">✎</button>
+      <button class="icon-btn edit" data-edit-f="${i}" title="Modifier">${ico('etiquette')}</button>
       <button class="icon-btn" data-del-f="${i}" title="Supprimer">✕</button></div>`).join('')
     + `<button class="btn secondary" id="add-forfait">＋ Ajouter un forfait</button>
        <button class="btn secondary" id="reset-forfaits">Rétablir les tarifs par défaut</button>`;
@@ -3207,12 +3243,12 @@ function sheetSetCode() {
 // Jamais sur une app vierge : il n'y a rien de « nouveau » à annoncer.
 // Pour changer le texte, tout est ici.
 const NOUVEAUTES = {
-  version: '3.13.0',
+  version: '3.14.0',
   titre: 'Loane Pro fait peau neuve',
   lignes: [
-    'L’agenda respire : deux fois plus de cours d’un coup d’œil.',
+    'Une interface entièrement redessinée, plus calme et plus nette.',
+    'L’agenda annonce ta journée dès l’ouverture : cours, heures, prochain.',
     'Un cours passé se valide d’un seul ✓, directement dans la liste.',
-    'Fiches élèves allégées, et le nom s’affiche en haut de l’écran.',
     'Les formulaires gardent le bouton « Enregistrer » sous la main.'
   ],
   // ↓ la petite phrase de fin, à changer à ta guise

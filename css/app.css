@@ -29,9 +29,9 @@
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
   --scene:
-    radial-gradient(ellipse 90% 55% at 12% 8%, rgba(240,145,48,.34), transparent 66%),
-    radial-gradient(ellipse 95% 60% at 90% 94%, rgba(30,150,95,.32), transparent 66%),
-    linear-gradient(160deg,#2A1A0C 0%,#14251A 46%,#0C1A12 100%);
+    radial-gradient(ellipse 110% 48% at 8% 0%, rgba(240,145,48,.15), transparent 62%),
+    radial-gradient(ellipse 100% 55% at 95% 100%, rgba(30,150,95,.17), transparent 64%),
+    linear-gradient(168deg,#16211A 0%,#111E17 42%,#0B1710 100%);
   --display:"Playfair Display","Iowan Old Style",Georgia,serif;
   --body:"Jost",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   --sh-1:0 2px 12px rgba(0,0,0,.3);
@@ -717,3 +717,51 @@ input:focus,select:focus,textarea:focus{
 
 /* 7. Le séparateur de jour devient une vraie ligne de respiration. */
 h2.section::after,.day-head::after{background:linear-gradient(90deg,var(--divider),transparent)}
+
+/* ===== Icônes dessinées =====
+   Les émojis changeaient de dessin, de couleur et de taille selon l'appareil,
+   et ne s'accordaient avec rien. Ces tracés héritent de la couleur du texte. */
+.ico{width:1.15em;height:1.15em;flex-shrink:0;vertical-align:-.22em}
+.title .ico,.cat .ico{margin-right:8px}
+.ico-kind{color:var(--green-bright);opacity:.9}
+.btn .ico,.btn-inline .ico{margin-right:8px;vertical-align:-.2em}
+.cat-ico .ico{width:19px;height:19px;margin:0;color:var(--gold)}
+.empty .big .ico{width:42px;height:42px;color:var(--ink-dim);opacity:.55}
+.filelink .ico{margin-right:7px;color:var(--gold)}
+.avatar .ico{width:20px;height:20px;color:var(--gold)}
+/* pastille d'état du diagnostic */
+.etat{display:inline-flex;width:18px;height:18px;border-radius:50%;margin-right:8px;
+  align-items:center;justify-content:center;vertical-align:-.25em}
+.etat .ico{width:12px;height:12px;margin:0;stroke-width:2.6}
+.etat.oui{background:var(--green-soft);color:var(--green-bright)}
+.etat.non{background:var(--danger-soft);color:var(--danger);transform:rotate(45deg)}
+/* témoin de sauvegarde */
+.cloud-state .ico{width:15px;height:15px;vertical-align:-.2em}
+.cloud-state .pt{display:inline-block;width:4px;height:4px;border-radius:50%;
+  background:currentColor;margin-left:5px;vertical-align:.22em;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+.btn-icon svg{width:19px;height:19px}
+
+/* ===== Discipline typographique =====
+   Playfair est une police de TITRAGE. Employée sur les rangées de liste, les
+   jours et les initiales, elle donnait un air de faire-part. On la réserve
+   aux moments de titre — en-tête, feuilles, grands chiffres — et Jost prend
+   tout le reste : c'est elle qui fait l'interface. */
+.cat .title{font-family:var(--body);font-size:.97rem;font-weight:500;letter-spacing:.005em}
+.avatar{font-family:var(--body);font-weight:600;font-size:.92rem;letter-spacing:.04em}
+.avatar.big{font-size:1.4rem}
+.week-dow,.cal-label{font-family:var(--body);font-weight:500}
+.cal-label{font-size:.95rem;letter-spacing:.04em}
+
+/* Le séparateur de jour adopte le même langage que les intertitres. */
+.day-head{
+  font-family:var(--body);font-size:.76rem;font-weight:600;
+  text-transform:uppercase;letter-spacing:.15em;
+}
+.day-head .today{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+
+/* La pastille d'icône des réglages : un aplat discret, pas un dégradé. */
+.cat .cat-ico{
+  background:rgba(227,190,114,.1);border:none;
+  box-shadow:inset 0 0 0 1px rgba(227,190,114,.16);
+}
