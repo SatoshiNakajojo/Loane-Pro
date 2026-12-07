@@ -1,5 +1,5 @@
 // ====== Loane Pro ======
-const APP_VERSION = '3.12.0';
+const APP_VERSION = '3.13.0';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
@@ -28,6 +28,13 @@ function appliquerApparence() {
   document.documentElement.classList.toggle('riche', localStorage.getItem('effets') === '1');
 }
 appliquerApparence();
+
+function poserTitre(txt) {
+  const h = document.getElementById('page-title');
+  if (!h) return;
+  h.textContent = txt;
+  h.classList.toggle('long', (txt || '').length > 11);
+}
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
@@ -937,7 +944,9 @@ function refreshView() {
   return TABS[currentTab].render();
 }
 const TABS = {
-  agenda: { title: 'Agenda', render: renderAgenda, action: () => sheetLesson() },
+  // En vue semaine ou mois, on crée la séance sur le jour affiché : repartir
+  // systématiquement d'aujourd'hui obligeait à corriger la date à chaque fois.
+  agenda: { title: 'Agenda', render: renderAgenda, action: () => sheetLesson(null, null, null, null, jourVise()) },
   students: { title: 'Élèves', render: renderStudents, action: () => sheetStudent() },
   hours: { title: 'Heures effectuées', render: renderHours, action: () => sheetLesson(null, null, 'repetition') },
   billing: { title: 'Factures & devis', render: renderBilling, action: () => sheetInvoice() },
@@ -953,7 +962,7 @@ function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   const t = TABS[tab];
-  $('#page-title').textContent = t.title;
+  poserTitre(t.title);
   const act = $('#topbar-action');
   act.hidden = !t.action; act.onclick = t.action;
   Undo.maj();
@@ -1013,7 +1022,17 @@ async function agendaItems() {
   return items.sort((a, b) => new Date(a.date) - new Date(b.date));
 }
 
-function itemCard(it) {
+// Jour sur lequel ouvrir une nouvelle séance : celui sélectionné, sinon celui
+// de la période consultée, sinon aujourd'hui.
+function jourVise() {
+  if (agendaView === 'list') return null;
+  const base = selectedDay || (agendaView === 'week' ? mondayOf(agendaAnchor) : agendaAnchor);
+  const d = new Date(base);
+  if (sameDay(d, new Date())) return null;
+  return d;
+}
+
+function itemCard(it, estProchain) {
   if (it.gcal) return `<div class="swipe"><button class="swipe-del ignorer" data-ignore="${it.gcal.id}">Ignorer</button>
       <div class="card tappable row swipe-item" data-gcal="${it.gcal.id}">
       <div class="lesson-time">${gcJournee(it.gcal) ? 'journée' : fmtTime(it.date)}</div>
@@ -1021,12 +1040,17 @@ function itemCard(it) {
       <div class="sub"><span class="gcal-dot">●</span> Google · toucher pour rattacher</div></div>
       <div class="chev">›</div></div></div>`;
   const l = it.lesson, k = KINDS[it.kind];
+  // Un cours passé non confirmé se validait en quatre gestes (carte → feuille →
+  // bouton → fermeture). Il porte maintenant son propre ✓, directement dans la liste.
+  const attente = enAttente(l);
   return `<div class="swipe"><button class="swipe-del" data-del-lesson="${l.id}">Supprimer</button>
-    <div class="card tappable row swipe-item" data-lesson="${l.id}">
+    <div class="card tappable row swipe-item${attente ? ' a-valider' : ''}${estProchain ? ' prochain' : ''}" data-lesson="${l.id}">
       <div class="lesson-time">${fmtTime(it.date)}</div>
       <div class="grow"><div class="title">${k.icon} ${esc(it.label)}</div>
       <div class="sub">${esc(l.type || k.label)} · ${l.duration || 60} min${l.lieu === 'domicile' ? ' · à domicile' : ''} ${l.paid === false ? '· <span style="color:var(--gold)">offert</span>' : ''} ${l.gcalEventId ? '<span class="gcal-dot">● Google</span>' : ''}</div></div>
-      <div class="chev">›</div></div></div>`;
+      ${attente
+      ? `<button class="valider-vite" data-valider-vite="${l.id}" aria-label="Valider ce cours">✓</button>`
+      : '<div class="chev">›</div>'}</div></div>`;
 }
 
 async function renderAgenda() {
@@ -1056,10 +1080,13 @@ async function renderAgenda() {
   }
   if (!isToday) html += `<button class="btn gold" id="btn-today" style="margin-top:0">📍 Aujourd\u2019hui</button>`;
 
+  // La journée d'abord : c'est la question qu'on se pose en ouvrant l'app.
+  if (agendaView === 'list') html += bandeauAujourdhui(items);
+
   const aValider = (await DB.all('lessons')).filter(enAttente);
-  if (aValider.length) html += `<div class="card accent tappable" id="a-valider">
-      <div class="title">✓ ${aValider.length} cours en attente de validation</div>
-      <div class="sub">Non comptés tant qu’ils ne sont pas confirmés.</div></div>`;
+  if (aValider.length) html += `<div class="card accent tappable row" id="a-valider">
+      <div class="grow"><div class="title">✓ ${aValider.length} cours à valider</div></div>
+      <div class="chev">›</div></div>`;
 
   if (GC.connected) {
     // L'app ne disait rien quand l'autorisation Google avait expiré : elle affichait
@@ -1110,10 +1137,36 @@ async function renderAgenda() {
 }
 
 // --- Vue liste (à venir) ---
+// Ce qu'on vient vérifier le matin — « c'est quoi ma journée ? » — demandait
+// de parcourir la liste. La réponse tient maintenant en haut, en trois lignes.
+function bandeauAujourdhui(items) {
+  const maintenant = Date.now();
+  const duJour = items.filter(i => i.lesson && sameDay(i.date, new Date()) && estTravail(i.lesson));
+  const minutes = duJour.reduce((a, i) => a + (i.lesson.duration || 60), 0);
+  const restants = duJour.filter(i => new Date(i.date) >= maintenant);
+  const prochain = items.find(i => i.lesson && new Date(i.date) >= maintenant);
+
+  const resume = duJour.length
+    ? `<b>${duJour.length} cours</b> · ${fmtHours(minutes)}${restants.length && restants.length < duJour.length ? ` · ${restants.length} à venir` : ''}`
+    : 'Pas de cours aujourd’hui';
+  const suite = prochain
+    ? (sameDay(prochain.date, new Date())
+      ? `Prochain à <b>${fmtTime(prochain.date)}</b> — ${esc(prochain.label)}`
+      : `Ensuite ${fmtDate(prochain.date)} — ${esc(prochain.label)}`)
+    : '';
+
+  return `<div class="auj">
+      <div class="auj-jour">${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+      <div class="auj-resume">${resume}</div>
+      ${suite ? `<div class="auj-suite">${suite}</div>` : ''}
+    </div>`;
+}
+
 function viewList(items) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const up = items.filter(i => new Date(i.date) >= today);
-  if (!up.length) return `<div class="empty"><div class="big">🎶</div><div class="empty-title">Aucun cours à venir</div>Touche ＋ pour en ajouter.</div>`;
+  if (!up.length) return `<div class="empty"><div class="big">🎶</div><div class="empty-title">Rien à l’horizon</div>Touche ＋ pour planifier un cours.</div>`;
+  const prochain = items.find(i => i.lesson && new Date(i.date) >= Date.now());
   let html = '', cur = '';
   for (const it of up) {
     const key = new Date(it.date).toDateString();
@@ -1121,7 +1174,7 @@ function viewList(items) {
       cur = key;
       html += `<div class="day-head">${fmtDate(it.date)} ${sameDay(it.date, new Date()) ? '<span class="today">· aujourd\u2019hui</span>' : ''}</div>`;
     }
-    html += itemCard(it);
+    html += itemCard(it, prochain && it === prochain);
   }
   return html;
 }
@@ -1245,6 +1298,13 @@ view.addEventListener('click', async e => {
   if (gEl) {
     const ev = gcalCache.find(x => x.id === gEl.dataset.gcal);
     if (ev) sheetImportGcal(ev); else toast('Événement introuvable, resynchronise');
+    return;
+  }
+  const vite = e.target.closest('[data-valider-vite]');
+  if (vite) {
+    const l = await DB.get('lessons', vite.dataset.validerVite);
+    if (l) { l.status = 'done'; await DB.put('lessons', l); toast('Cours validé ✓ · ↺ pour annuler'); }
+    refreshView();
     return;
   }
   const lEl = e.target.closest('[data-lesson]');
@@ -1626,14 +1686,18 @@ async function sheetImportGcal(ev) {
 }
 
 // Créer / modifier une séance
-async function sheetLesson(id, presetStudent, presetKind, presetType) {
+async function sheetLesson(id, presetStudent, presetKind, presetType, presetDate) {
   const students = await DB.all('students');
   const { courseTypes } = await getConfig();
   // pré-sélection d'un type (ex. « collectif » depuis la fiche élève)
   const typeVoulu = presetType ? (courseTypes.find(t => new RegExp(presetType, 'i').test(t)) || presetType) : null;
   const l = id ? await DB.get('lessons', id) : null;
   const kind = l ? (l.kind || 'cours') : (presetKind || 'cours');
-  const d = l ? new Date(l.date) : (() => { const x = new Date(); x.setMinutes(0, 0, 0); x.setHours(x.getHours() + 1); return x; })();
+  const d = l ? new Date(l.date) : (() => {
+    // sur un autre jour que celui-ci, on garde une heure de cours plausible
+    if (presetDate) { const x = new Date(presetDate); x.setHours(10, 0, 0, 0); return x; }
+    const x = new Date(); x.setMinutes(0, 0, 0); x.setHours(x.getHours() + 1); return x;
+  })();
 
   openSheet(`
     <h3>${l ? 'Modifier' : 'Nouvelle séance'}</h3>
@@ -1931,7 +1995,7 @@ async function renderStudentDetail(id) {
   const totalMin = lessons.filter(l => new Date(l.date) <= now).reduce((a, l) => a + (l.duration || 60), 0);
   const collMin = collPast.reduce((a, l) => a + (l.duration || 60), 0);
 
-  $('#page-title').textContent = s.name;
+  poserTitre(s.name);
   view.innerHTML = `
     <button class="btn-inline" id="back">‹ Élèves</button>
     <div class="card fiche-tete">
@@ -2016,7 +2080,7 @@ async function renderStudentDetail(id) {
         <div class="grow sub">${esc(l.type || '')} · ${fmtHours(l.duration || 60)}${l.note ? ' — ' + esc(l.note) : ''}</div></div>`).join('')}
     ${!collectifs.length ? '<div class="sub" style="padding:6px">Aucun cours collectif pour cet élève.</div>' : ''}
   `;
-  $('#back').onclick = () => { $('#page-title').textContent = TABS.students.title; renderStudents(); };
+  $('#back').onclick = () => { poserTitre(TABS.students.title); renderStudents(); };
   const plusCours = $('#plus-cours');
   if (plusCours) plusCours.onclick = () => { limiteFiche += 100; renderStudentDetail(id); };
   $('#edit-student').onclick = () => sheetStudent(id);
@@ -3138,6 +3202,40 @@ function sheetSetCode() {
   };
 }
 
+// ====== Mot de nouveauté ======
+// Présenté une seule fois, au premier lancement qui suit une mise à jour.
+// Jamais sur une app vierge : il n'y a rien de « nouveau » à annoncer.
+// Pour changer le texte, tout est ici.
+const NOUVEAUTES = {
+  version: '3.13.0',
+  titre: 'Loane Pro fait peau neuve',
+  lignes: [
+    'L’agenda respire : deux fois plus de cours d’un coup d’œil.',
+    'Un cours passé se valide d’un seul ✓, directement dans la liste.',
+    'Fiches élèves allégées, et le nom s’affiche en haut de l’écran.',
+    'Les formulaires gardent le bouton « Enregistrer » sous la main.'
+  ],
+  // ↓ la petite phrase de fin, à changer à ta guise
+  mot: 'Je t’aime ❤️'
+};
+
+async function motDeNouveaute() {
+  try {
+    if (localStorage.getItem('version_vue') === NOUVEAUTES.version) return;
+    const neuve = !(await DB.all('lessons')).length && !(await DB.all('students')).length;
+    localStorage.setItem('version_vue', NOUVEAUTES.version);
+    if (neuve) return;                       // installation toute fraîche : rien à annoncer
+    openSheet(`<div class="nouveautes">
+        <img src="icons/bird.png" alt="" class="nv-oiseau">
+        <h3>${esc(NOUVEAUTES.titre)}</h3>
+        <ul>${NOUVEAUTES.lignes.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+        <p class="nv-mot">${esc(NOUVEAUTES.mot)}</p>
+      </div>
+      <button class="btn" id="nv-ok">Merci !</button>`);
+    $('#nv-ok').onclick = closeSheet;
+  } catch (e) { console.error('nouveautés', e); }
+}
+
 // ====== Démarrage ======
 function ecranPanne(msg, detail) {
   const sp = document.getElementById('splash'); if (sp) sp.remove();
@@ -3173,6 +3271,8 @@ function ecranPanne(msg, detail) {
     $('#splash').classList.add('hide');
     setTimeout(() => $('#splash').remove(), 500);
   }, 1250);
+
+  setTimeout(() => motDeNouveaute(), 1800);
 
   // rappel discret s'il reste des séances à confirmer
   setTimeout(async () => {
