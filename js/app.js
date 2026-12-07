@@ -1,5 +1,5 @@
 // ====== Loane Pro ======
-const APP_VERSION = '3.11.0';
+const APP_VERSION = '3.12.0';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
@@ -7,6 +7,7 @@ const esc = s => (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const initials = name => name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const fmtDate = d => new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtDateFull = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+const fmtDateCourt = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' });
 const fmtTime = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 let CURRENCY = 'XPF';
@@ -1058,7 +1059,7 @@ async function renderAgenda() {
   const aValider = (await DB.all('lessons')).filter(enAttente);
   if (aValider.length) html += `<div class="card accent tappable" id="a-valider">
       <div class="title">✓ ${aValider.length} cours en attente de validation</div>
-      <div class="sub">Passés mais pas encore confirmés : ils ne sont comptés ni en heures ni sur les forfaits.</div></div>`;
+      <div class="sub">Non comptés tant qu’ils ne sont pas confirmés.</div></div>`;
 
   if (GC.connected) {
     // L'app ne disait rien quand l'autorisation Google avait expiré : elle affichait
@@ -1880,7 +1881,7 @@ async function renderStudents() {
         ${s.photo ? `<img class="avatar" src="${s.photo}">` : `<div class="avatar">${initials(s.name)}</div>`}
         <div class="grow"><div class="title">${esc(s.name)}</div>
         <div class="sub">${st.aucuneActivite ? 'Aucun cours enregistré'
-          : st.last ? (st.expiry ? 'Valable jusqu\u2019au ' + fmtDateFull(st.expiry) : 'Forfait non démarré') : 'Aucun paiement'}</div></div>
+          : st.last ? (st.expiry ? 'Jusqu\u2019au ' + fmtDateCourt(st.expiry) : 'Forfait non démarré') : 'Aucun paiement'}</div></div>
         <div class="right">${badge}</div><div class="chev">›</div></div>`
     });
   }
@@ -1930,21 +1931,26 @@ async function renderStudentDetail(id) {
   const totalMin = lessons.filter(l => new Date(l.date) <= now).reduce((a, l) => a + (l.duration || 60), 0);
   const collMin = collPast.reduce((a, l) => a + (l.duration || 60), 0);
 
+  $('#page-title').textContent = s.name;
   view.innerHTML = `
     <button class="btn-inline" id="back">‹ Élèves</button>
-    <div class="card" style="text-align:center;margin-top:12px">
-      ${s.photo ? `<img class="avatar big" src="${s.photo}" style="margin:0 auto">` : `<div class="avatar big" style="margin:0 auto">${initials(s.name)}</div>`}
-      <h3 style="margin-top:8px;font-size:1.3rem">${esc(s.name)}</h3>
-      <div class="sub">${esc([s.phone, s.email].filter(Boolean).join(' · '))}</div>
-      <div style="margin-top:8px">
-        ${st.aucuneActivite ? '<span class="badge ghost">Nouvel élève</span>'
+    <div class="card fiche-tete">
+      <div class="row">
+        ${s.photo ? `<img class="avatar big" src="${s.photo}">` : `<div class="avatar big">${initials(s.name)}</div>`}
+        <div class="grow">
+          <h3>${esc(s.name)}</h3>
+          ${[s.phone, s.email].filter(Boolean).length ? `<div class="sub">${esc([s.phone, s.email].filter(Boolean).join(' · '))}</div>` : ''}
+        </div>
+        <button class="btn-inline" id="edit-student">Modifier</button>
+      </div>
+      <div class="badges">
+          ${st.aucuneActivite ? '<span class="badge ghost">Nouvel élève</span>'
       : st.expired ? '<span class="badge due">Forfait expiré</span>'
         : st.remainingMin < 0 ? `<span class="badge due">${fmtHours(-st.remainingMin)} à régler</span>`
           : st.remainingMin > 0 ? `<span class="badge ok">${fmtHours(st.remainingMin)} restante${st.remainingMin > 60 ? 's' : ''}</span>` : ''}
-        ${st.expiry && !st.expired ? `<span class="badge warn">jusqu\u2019au ${fmtDateFull(st.expiry)}</span>` : ''}
+          ${st.expiry && !st.expired ? `<span class="badge warn">jusqu\u2019au ${fmtDateCourt(st.expiry)}</span>` : ''}
         ${st.notStarted ? '<span class="badge info">démarre au 1er cours</span>' : ''}
       </div>
-      <button class="btn secondary" id="edit-student">Modifier le profil</button>
     </div>
 
     <div class="stat-grid">
@@ -2010,7 +2016,7 @@ async function renderStudentDetail(id) {
         <div class="grow sub">${esc(l.type || '')} · ${fmtHours(l.duration || 60)}${l.note ? ' — ' + esc(l.note) : ''}</div></div>`).join('')}
     ${!collectifs.length ? '<div class="sub" style="padding:6px">Aucun cours collectif pour cet élève.</div>' : ''}
   `;
-  $('#back').onclick = renderStudents;
+  $('#back').onclick = () => { $('#page-title').textContent = TABS.students.title; renderStudents(); };
   const plusCours = $('#plus-cours');
   if (plusCours) plusCours.onclick = () => { limiteFiche += 100; renderStudentDetail(id); };
   $('#edit-student').onclick = () => sheetStudent(id);
