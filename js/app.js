@@ -1,9 +1,23 @@
 // ====== Loane Pro ======
-const APP_VERSION = '3.14.0';
+const APP_VERSION = '3.15.0';
 
 const $ = sel => document.querySelector(sel);
 const view = $('#view');
 const esc = s => (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Huit teintes sourdes, toutes comprises entre l'ambre et le bleu-vert pour
+// rester dans le monde chromatique de l'app. Le nom de l'élève en choisit
+// toujours la même : la pastille devient un repère visuel stable.
+const TEINTES = [20, 34, 48, 62, 100, 140, 170, 196];
+// FNV-1a : une somme simple (h * 31 + c) ne brassait pas assez les bits de
+// poids faible, et neuf prénoms sur dix tombaient sur la même teinte.
+const teinte = nom => {
+  let h = 2166136261;
+  for (let i = 0; i < (nom || '').length; i++) {
+    h ^= nom.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return TEINTES[(h >>> 11) % TEINTES.length];
+};
 const initials = name => name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const fmtDate = d => new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const fmtDateFull = d => new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -33,7 +47,11 @@ function poserTitre(txt) {
   const h = document.getElementById('page-title');
   if (!h) return;
   h.textContent = txt;
-  h.classList.toggle('long', (txt || '').length > 11);
+  // On mesure au lieu de compter les caractères : « Récapitulatif mensuel »
+  // tient à pleine taille alors qu'il est long, et le seuil dépendait de la
+  // police — il fallait le refaire à chaque changement de fonte.
+  h.classList.remove('long');
+  if (h.scrollWidth > h.clientWidth) h.classList.add('long');
 }
 
 function toast(msg) {
@@ -1978,7 +1996,7 @@ async function renderStudents() {
     cartes.push({
       cle: [s.name, s.phone, s.email, s.level, descriptionOf(s)].filter(Boolean).join(' ').toLowerCase(),
       html: `<div class="card tappable row" data-student="${s.id}">
-        ${s.photo ? `<img class="avatar" src="${s.photo}">` : `<div class="avatar">${initials(s.name)}</div>`}
+        ${s.photo ? `<img class="avatar" src="${s.photo}">` : `<div class="avatar" style="--h:${teinte(s.name)}">${initials(s.name)}</div>`}
         <div class="grow"><div class="title">${esc(s.name)}</div>
         <div class="sub">${st.aucuneActivite ? 'Aucun cours enregistré'
           : st.last ? (st.expiry ? 'Jusqu\u2019au ' + fmtDateCourt(st.expiry) : 'Forfait non démarré') : 'Aucun paiement'}</div></div>
@@ -2036,7 +2054,7 @@ async function renderStudentDetail(id) {
     <button class="btn-inline" id="back">‹ Élèves</button>
     <div class="card fiche-tete">
       <div class="row">
-        ${s.photo ? `<img class="avatar big" src="${s.photo}">` : `<div class="avatar big">${initials(s.name)}</div>`}
+        ${s.photo ? `<img class="avatar big" src="${s.photo}">` : `<div class="avatar big" style="--h:${teinte(s.name)}">${initials(s.name)}</div>`}
         <div class="grow">
           <h3>${esc(s.name)}</h3>
           ${[s.phone, s.email].filter(Boolean).length ? `<div class="sub">${esc([s.phone, s.email].filter(Boolean).join(' · '))}</div>` : ''}
@@ -2060,9 +2078,11 @@ async function renderStudentDetail(id) {
 
     <h2 class="section">Suivi pédagogique</h2>
     <div class="card">
-      ${s.level ? `<div style="margin-bottom:8px"><span class="tag g">Niveau</span> ${esc(s.level)}</div>` : ''}
-      <div style="margin-bottom:8px"><span class="tag">Lieu habituel</span> ${LIEUX[s.lieu || 'ecole']}</div>
-      ${descriptionOf(s) ? `<p style="white-space:pre-wrap">${esc(descriptionOf(s))}</p>` : ''}
+      <div class="kv">
+        ${s.level ? `<span class="k">Niveau</span><span class="v">${esc(s.level)}</span>` : ''}
+        <span class="k">Lieu habituel</span><span class="v">${LIEUX[s.lieu || 'ecole']}</span>
+      </div>
+      ${descriptionOf(s) ? `<p class="kv-note" style="white-space:pre-wrap">${esc(descriptionOf(s))}</p>` : ''}
       ${!s.level && !descriptionOf(s) ? '<div class="sub">À renseigner via « Modifier le profil ».</div>' : ''}
     </div>
 
@@ -3243,13 +3263,14 @@ function sheetSetCode() {
 // Jamais sur une app vierge : il n'y a rien de « nouveau » à annoncer.
 // Pour changer le texte, tout est ici.
 const NOUVEAUTES = {
-  version: '3.14.0',
+  version: '3.15.0',
   titre: 'Loane Pro fait peau neuve',
   lignes: [
     'Une interface entièrement redessinée, plus calme et plus nette.',
+    'Une nouvelle typographie, dessinée pour se lire d’un coup d’œil.',
     'L’agenda annonce ta journée dès l’ouverture : cours, heures, prochain.',
     'Un cours passé se valide d’un seul ✓, directement dans la liste.',
-    'Les formulaires gardent le bouton « Enregistrer » sous la main.'
+    'Chaque élève a sa couleur : tu reconnais sa fiche sans lire le nom.'
   ],
   // ↓ la petite phrase de fin, à changer à ta guise
   mot: 'Je t’aime ❤️'

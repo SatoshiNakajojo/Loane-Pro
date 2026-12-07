@@ -32,8 +32,12 @@
     radial-gradient(ellipse 110% 48% at 8% 0%, rgba(240,145,48,.15), transparent 62%),
     radial-gradient(ellipse 100% 55% at 95% 100%, rgba(30,150,95,.17), transparent 64%),
     linear-gradient(168deg,#16211A 0%,#111E17 42%,#0B1710 100%);
-  --display:"Playfair Display","Iowan Old Style",Georgia,serif;
-  --body:"Jost",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  /* Fraunces : serif contemporain à taille optique, chaleureux sans être
+     solennel. Playfair, omniprésent depuis dix ans, datait l'ensemble.
+     Plus Jakarta Sans : nettement plus lisible en petit corps que Jost, dont
+     la géométrie à la Futura tirait vers le rétro. */
+  --display:"Fraunces","Iowan Old Style",Georgia,serif;
+  --body:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   --sh-1:0 2px 12px rgba(0,0,0,.3);
   --sh-2:0 10px 30px rgba(0,0,0,.42);
 }
@@ -143,7 +147,7 @@ body.locked .topbar,body.locked main,body.locked .tabbar{filter:blur(18px)}
 }
 .topbar h1{
   position:absolute;left:50%;transform:translateX(-50%);
-  max-width:calc(100% - 214px);text-align:center;pointer-events:none;
+  max-width:calc(100% - 76px);text-align:center;pointer-events:none;
   font-family:var(--display);font-size:1.5rem;font-weight:600;letter-spacing:.06em;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   background:linear-gradient(92deg,#FFF3DF,var(--gold));
@@ -765,3 +769,80 @@ h2.section::after,.day-head::after{background:linear-gradient(90deg,var(--divide
   background:rgba(227,190,114,.1);border:none;
   box-shadow:inset 0 0 0 1px rgba(227,190,114,.16);
 }
+
+/* ===== Réglage des nouvelles fontes =====
+   Fraunces porte plus de matière que Playfair à corps égal, et Plus Jakarta
+   Sans est plus large que Jost : on rééquilibre plutôt que de transposer. */
+h1,h2,h3,.empty-title,.stat b,.auj-resume,.fiche-tete h3,.sheet h3,.splash-name,.nv-mot{
+  font-variation-settings:"SOFT" 24,"WONK" 0;
+}
+.topbar h1{font-size:1.38rem;letter-spacing:.01em;font-weight:600}
+.topbar h1.long{font-size:1.08rem;letter-spacing:0}
+.sheet h3{font-size:1.28rem;letter-spacing:.01em;font-weight:600}
+.empty-title{font-size:1.12rem;letter-spacing:.01em}
+.auj-resume{font-size:1.2rem;letter-spacing:-.005em;font-weight:500}
+.fiche-tete h3{font-size:1.14rem;letter-spacing:.005em;font-weight:600}
+.stat b{font-size:1.34rem;letter-spacing:-.01em}
+.splash-name{letter-spacing:.04em}
+
+/* Le corps : Plus Jakarta Sans tient mieux en 300 qu'en 200, et ses chiffres
+   alignés servent les heures et les montants. */
+body{font-weight:400;letter-spacing:-.003em}
+.sub{font-weight:400;opacity:.82}
+.lesson-time,.stat b,.dtable .num,.auj-resume{font-variant-numeric:tabular-nums lining-nums}
+h2.section{letter-spacing:.13em;font-weight:600;font-size:.72rem}
+.day-head{letter-spacing:.12em;font-weight:700;font-size:.74rem}
+.cat .title{font-weight:600;letter-spacing:-.005em}
+.title{font-weight:600;letter-spacing:-.005em}
+.btn{font-weight:600;letter-spacing:.005em}
+.tab span{font-weight:500;letter-spacing:.01em}
+.badge{font-weight:600}
+.avatar{font-weight:700;letter-spacing:.02em}
+
+/* ===== Dernière passe : sortir les restes de maquette ancienne =====
+   Ce qui datait encore tenait à quatre habitudes : des étiquettes de couleur
+   en guise de libellés, une pastille orange pleine sur le sélecteur, des
+   chiffres composés en serif, et un filet de 1px autour de chaque élément. */
+
+/* Libellé / valeur, au lieu de deux étiquettes colorées côte à côte. */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;align-items:baseline}
+.kv .k{
+  font-size:.67rem;text-transform:uppercase;letter-spacing:.11em;font-weight:600;
+  color:var(--ink-dim);white-space:nowrap;
+}
+.kv .v{color:var(--ink);font-weight:500}
+.kv-note{margin-top:13px;padding-top:13px;border-top:1px solid var(--line);color:var(--ink-soft)}
+
+/* Sélecteur : une surface qui se soulève, pas un aplat orange. */
+.seg button.on{
+  background:rgba(255,255,255,.15);color:var(--ink);font-weight:600;
+  box-shadow:0 1px 2px rgba(0,0,0,.28);
+}
+html:not(.riche) .seg button.on{box-shadow:0 1px 2px rgba(0,0,0,.28)}
+
+/* Pastille d'élève : une teinte stable par nom, plus lisible qu'un dégradé
+   identique pour tout le monde — et c'est un repère dans la liste. */
+.avatar{
+  background:hsl(var(--h,152) 36% 36% / .55);
+  color:hsl(var(--h,152) 62% 86%);
+  border:none;font-family:var(--body);font-weight:700;letter-spacing:.03em;
+}
+.avatar.big{box-shadow:none}
+.avatar .ico{color:currentColor}
+
+/* Les nombres sont de l'information, pas de la décoration : sans serif,
+   chiffres alignés, approche resserrée. */
+.stat b{
+  font-family:var(--body);font-weight:700;font-size:1.46rem;letter-spacing:-.022em;
+  font-variant-numeric:tabular-nums lining-nums;font-variation-settings:normal;
+}
+.stat{border-color:transparent;background:var(--surface)}
+.stat.hi{background:linear-gradient(135deg,rgba(240,145,48,.2),rgba(46,145,96,.18));border-color:transparent}
+.stat span{color:var(--ink-dim)}
+
+/* Teinte seule, sans filet : un badge se lit à sa couleur de fond. */
+.badge{border:none !important;padding:4px 11px}
+
+/* Boutons ronds de la barre du haut : surface discrète, pas d'anneau doré. */
+.btn-icon{background:rgba(255,255,255,.085);border:none;color:var(--ink)}
+.btn-icon:active{background:rgba(255,255,255,.17)}
